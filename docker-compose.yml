@@ -14,7 +14,7 @@ services:
       # System prompt and MCP server list are mounted (not baked in) so edits apply on the
       # next conversation with no image rebuild, since both are re-read per session. Set
       # AGENT_PROMPT / AGENT_MCP_CONFIG in .env to use your own untracked copies, e.g.
-      # agent/prompt.local.yaml with rules for your home.
+      # apps/voice-worker/prompt.local.yaml with rules for your home.
       - ${AGENT_PROMPT:-./apps/voice-worker/prompt.yaml}:/app/prompt.yaml:ro
       - ${AGENT_MCP_CONFIG:-./apps/voice-worker/mcp.yaml}:/app/mcp.yaml:ro
       # Persisted text conversations (one SQLite file each) and the current one's id.

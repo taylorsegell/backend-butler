@@ -19,7 +19,7 @@ CONF_CHAT_TOKEN = "chat_token"
 # with. When set, a media_player entity shows and controls what it plays.
 CONF_MUSIC_URL = "music_url"
 
-# Matches AGENT_NAME in agent/agent.py (the worker's explicit-dispatch name).
+# Matches AGENT_NAME in apps/voice-worker/src/config.py (the worker's explicit-dispatch name).
 DEFAULT_AGENT_NAME = "ha-agent"
 
 # Served card bundle (built from ../card via esbuild) and its public URL.

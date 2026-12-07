@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSessionContext } from './voice-session';
 import { useRoomDataTopic } from './room-data';
 
-// Must match TOOL_CALL_TOPIC in agent/agent.py.
+// Must match TOOL_CALL_TOPIC in apps/voice-worker/src/config.py.
 export const TOOL_CALL_TOPIC = 'ha.tool_call';
 
 export type ToolStatus = 'running' | 'done' | 'error' | 'cancelled';

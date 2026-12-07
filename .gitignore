@@ -183,7 +183,7 @@ ha-notify-scheduler/data/
 # persisted text conversations
 agent-data/
 
-# per-deployment overrides of agent/prompt.yaml and agent/mcp.yaml
+# Overrides in legacy worker checkouts
 agent/*.local.yaml
 
 # macOS
@@ -193,11 +193,7 @@ agent/*.local.yaml
 .arkitecture/
 CLAUDE.md
 
-# card build toolchain (the built bundle in custom_components/ is committed, since the HA
-# host has no Node)
-card/node_modules/
-
-# Butler app (backend_butler/)
+# JavaScript dependencies and configuration app data
 node_modules
 .data
 
@@ -220,7 +216,7 @@ node_modules
 /AGENTS.md
 /GEMINI.md
 /GROK.md
-/brag-output*/
+brag-output*/
 /tasks/
 /docs/specs/
 /docs/adr/

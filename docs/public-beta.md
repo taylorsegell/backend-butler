@@ -1,6 +1,6 @@
 # Release and support guide
 
-Backend Butler 1.1.0 is the stable integration/card release, including the latest native voice playback guard, long-caption following, WebKit composer repair and frontend/tooling updates. See the [release notes](release-notes.md). Earlier beta tags remain unchanged; beta.4 stays withdrawn.
+See the [latest stable release](https://github.com/taylorsegell/backend-butler/releases/latest) for the published integration and card version, changes, and upgrade notes. Beta.4 stays withdrawn.
 
 ## Install or upgrade
 
@@ -17,15 +17,15 @@ not open the microphone; Call starts a continuous conversation. Pause/End releas
 capture. Interrupt stops reply audio while keeping continuous capture open. Transcript
 shows the same conversation, selected history and draft.
 
-Stable 1.1.0 does not require beta opt-in. Enable Butler’s **Pre-release** entity and switch only if you want future beta updates; the [setup guide](home-assistant.md#beta-versions-and-updates) covers version selection.
+Keep Butler’s **Pre-release** switch off for stable updates. The [setup guide](home-assistant.md#beta-versions-and-updates) covers switching channels and selecting versions.
 
 ## Release gates
 
 - Require a reviewed release PR and `CI required`:
   card/browser checks, worker/service/app tests, security audits, image builds,
   Compose migration checks, repository hygiene, and HACS validation.
-- Keep integration/card versions at `1.1.0`, regenerate the card bundle and
-  build the matching worker. Do not change the optional app's independent version.
+- Set the integration and card to the selected release version, regenerate the
+  card bundle, and build the matching worker. The optional app has an independent version.
 - The iPhone tester confirmed logo rendering, continuous calls and all seven
   [physical phone checks](phone-beta-checklist.md) on the standard isolated
   beta.6 candidate. The subsequent native voice repair received positive user feedback on the installed iPhone setup. No new full device-matrix signoff is claimed for 1.1.0; automated browser/native checks do not certify other devices or audio routes.
@@ -37,7 +37,7 @@ Stable 1.1.0 does not require beta opt-in. Enable Butler’s **Pre-release** ent
 - Create a new immutable version tag at the tested commit. Tag CI must
   pass before the workflow creates a draft release; review it before publishing.
 
-The maintainer-approved build/test-only picomatch audit exception expires November 24, 2026 at 19:32:35 UTC. Production high/critical findings and unrelated advisories remain blocking. See the [exception record](security-audit-exception.md).
+The build/test-only picomatch audit exception expired on November 24, 2026. Production high and critical findings remain blocking. See the [exception record](security-audit-exception.md).
 
 ## Known limits
 
