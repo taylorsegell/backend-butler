@@ -37,7 +37,8 @@ servers:
     headers:
       Authorization: Bearer ${MEM0_API_KEY}
     requires: [MEM0_API_KEY]
-    # Mem0 routinely takes 3-4 s to list its tools, and a failed setup loses memory
+    # Mem0 routinely takes 3-4 s to list its tools; when a setup or a call fails, the
+    # memory tools stay offered, answer that memory is unavailable, and reconnect later
     timeout: 20
     # bulk deletes and event bookkeeping stay out of the LLM's reach
     allowed_tools: [add_memory, search_memories, get_memories, update_memory, delete_memory]
