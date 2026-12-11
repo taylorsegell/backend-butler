@@ -14,21 +14,21 @@
     "test:microphone": "node tests/voice-card.cjs && node tests/microphone-browser.cjs && node tests/live-caption-scroll.cjs && node tests/native-lifecycle-browser.cjs && node tests/call-recovery-ui.cjs && node tests/keyboard-viewport.cjs"
   },
   "dependencies": {
-    "@livekit/components-react": "^2.9.25",
-    "livekit-client": "^2.23.0",
-    "motion": "^14.11.1",
+    "@livekit/components-react": "^2.9.26",
+    "livekit-client": "^2.26.2",
+    "motion": "^15.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@fontsource-variable/manrope": "^5.3.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "esbuild": "0.28.2",
-    "playwright": "^1.65.0",
-    "typescript": "5.9.3",
-    "vite": "^8.3.7"
+    "playwright": "^1.65.2",
+    "typescript": "7.0.2",
+    "vite": "^8.4.1"
   },
   "license": "MIT",
   "repository": {
