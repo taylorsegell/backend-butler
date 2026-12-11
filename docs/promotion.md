@@ -18,7 +18,7 @@ Talk to the house. Backend Butler puts voice and chat inside Home Assistant: spe
 
 For Home Assistant. Powered by LiveKit.
 
-Try the public beta: https://github.com/taylorsegell/backend-butler#quickstart
+Try Backend Butler at https://github.com/taylorsegell/backend-butler#quickstart
 
 #HomeAssistant #LiveKit #SmartHome #OpenSource
 
@@ -28,7 +28,7 @@ I’ve updated Backend Butler’s Live interface for Home Assistant. Tap Call to
 
 The short demo illustrates “Turn off the kitchen lights” followed by “And the porch light.” The mobile wireframe shows listening and speaking states, with bubbles preserving the conversation history.
 
-For Home Assistant. Powered by LiveKit. Bring your own Home Assistant, LiveKit and inference credentials. The current beta requires Home Assistant 2026.11.1 or newer. Browser voice requires HTTPS or localhost; supported Home Assistant Companion native capture can use local HTTP after enabling the bridge on both HA and the matching worker.
+For Home Assistant. Powered by LiveKit. Bring your own Home Assistant, LiveKit and inference credentials. Backend Butler requires Home Assistant 2026.11.1 or newer. Browser voice requires HTTPS or localhost. Supported Home Assistant Companion native capture can use local HTTP after enabling the bridge on Home Assistant and the matching worker.
 
 Setup and beta limits: https://github.com/taylorsegell/backend-butler#quickstart
 
@@ -44,12 +44,10 @@ Get started: https://github.com/taylorsegell/backend-butler#quickstart
 
 Music: “Happy Beats / Business Moves Vol. 1” by Sascha Ende (https://ende.app/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Excerpt trimmed, gain adjusted and faded. Sound effects: Kenney, CC0.
 
-See [release preparation status](release-status.md) for the current merge and publication blocker.
-
 ## Publication sequence
 
 1. Merge the README/media change and reviewed dependency PRs only after `CI required` passes; verify the resulting default branch.
-2. Confirm the selected beta release and its matching worker are available. Keep the withdrawn beta.4 unpublished. If shipping a new software version, follow the release PR, version, tag CI and draft-release gates in [Public beta](public-beta.md).
+2. Confirm the selected release and its matching worker are available. For a new release, follow the [release gates](public-beta.md#release-gates).
 3. Play the inline promo in the public README; check playback on a phone and confirm the LiveKit closing credit.
 4. Upload the video with the attribution above and use the square or wide image where useful. Use the setup URL as the call to action. Review each channel’s posting rules before submission.
 5. After publication, monitor installation questions, capture/reconnect failures and history reports through redacted issues. Use [the beta rollback guidance](public-beta.md#monitor-and-roll-back) for deployment regressions.

@@ -26,7 +26,7 @@ jobs:
           for name in filter(None, files):
               parts = PurePosixPath(name).parts
               if (local_dirs.intersection(parts)
-                  or parts[0].startswith("brag-output")
+                  or any(part.startswith("brag-output") for part in parts)
                   or parts[0] == "tasks"
                   or parts[:2] in {("docs", "specs"), ("docs", "adr")}
                   or name in {"CAPABILITY-MAP.md", "AGENTS.md", "CLAUDE.md", "GROK.md", "GEMINI.md"}):
