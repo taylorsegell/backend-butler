@@ -7,11 +7,15 @@ whose variable is unset is left out.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import copy
 import inspect
+import json
 import logging
 import os
 import re
+import time
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -52,6 +56,77 @@ def _expand(value: str) -> str | None:
 
 # Mem0 scope arguments; a person's memory toolset sets them, so the LLM never does
 _MEMORY_SCOPE = ("user_id", "agent_id", "app_id", "run_id")
+# Mem0 tools that change the memory an id names
+_MEMORY_WRITES = ("update_memory", "delete_memory")
+# pages of a person's memories read to find one id, before giving up
+_MEMORY_PAGES = 20
+# seconds after a failed reconnect, or a failed call on a connection set up again after
+# one, in which memory calls fail at once, untried
+_MEMORY_COOLDOWN = 30.0
+_FREE_FORM = {"type": "object", "additionalProperties": True}
+# what a memory tool takes, as (properties, required), for a tool Mem0 has not listed
+# yet; from Mem0's documentation, without the scope arguments
+_MEMORY_SCHEMAS: dict[str, tuple[dict[str, Any], list[str]]] = {
+    "add_memory": ({"text": {"type": "string"}}, ["text"]),
+    "search_memories": (
+        {
+            "query": {"type": "string"},
+            "filters": _FREE_FORM,
+            "limit": {"type": "integer"},
+        },
+        ["query"],
+    ),
+    "get_memories": (
+        {
+            "filters": _FREE_FORM,
+            "page": {"type": "integer"},
+            "page_size": {"type": "integer"},
+        },
+        [],
+    ),
+    "update_memory": (
+        {"memory_id": {"type": "string"}, "text": {"type": "string"}},
+        ["memory_id", "text"],
+    ),
+    "delete_memory": ({"memory_id": {"type": "string"}}, ["memory_id"]),
+}
+_UNKNOWN_SCHEMA: tuple[dict[str, Any], list[str]] = (
+    {"query": {"type": "string", "description": "What to find or do."}},
+    [],
+)
+
+
+class _Unavailable(ToolError):
+    """Mem0 could not be reached, as opposed to answering with an error."""
+
+    def __init__(self, name: str, reason: object = "") -> None:
+        why = str(reason) or (type(reason).__name__ if reason != "" else "")
+        super().__init__(
+            ("The memory was NOT saved. " if name == "add_memory" else "")
+            + "Memory is unavailable right now"
+            + (f" ({why})" if why else "")
+            + ", so nothing was saved, changed or looked up. Tell the person so, and "
+            "do not answer from memory."
+        )
+
+
+def _save_error(result: Any) -> str | None:
+    """The failure a save's result carries in its body, where Mem0 can report one."""
+    try:
+        data = json.loads(result)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    status = data.get("status", data.get("status_code"))
+    failed = (
+        data.get("error")
+        or data.get("success") is False
+        or (isinstance(status, int) and status >= 400)
+    )
+    if not failed:
+        return None
+    return str(data.get("error") or data.get("detail") or data.get("message") or result)
 
 
 class _Pinned(mcp.MCPToolset):
@@ -102,7 +177,157 @@ class HomeAssistantTools(_Pinned):
 
 
 class PersonalMemory(_Pinned):
-    """Mem0's tools pinned to one person, so no one reaches another's memories."""
+    """Mem0's tools pinned to one person, so no one reaches another's memories.
+
+    ``names`` are the tools the LLM is told about. Each stays callable for the whole
+    session, whether Mem0 fails to answer at its start or later: the agent carries on
+    when a setup fails, with the toolset empty, while the prompt and replayed history
+    still name its functions. Every call first makes sure of the connection.
+    """
+
+    _clock = staticmethod(time.monotonic)
+
+    def __init__(self, *, names: list[str] | None = None, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._names = list(names or [])
+        # Mem0's unpinned get_memories, which tells whose a memory is
+        self._listing: Any = None
+        self._connecting = asyncio.Lock()
+        # a call failed in transit; the SDK may still count the connection as set up
+        self._stale = False
+        # the connection replaced a stale one, and no call has been answered on it yet
+        self._retried = False
+        self._retry_at = 0.0
+        # counts the connections _connect sets up; a call's outcome counts for its own
+        self._generation = 0
+        self._closed = False
+
+    async def setup(self, *, reload: bool = False) -> PersonalMemory:
+        self._closed = False
+        try:
+            await super().setup(reload=reload)
+            self._stale = False
+        except Exception:
+            logger.warning("memory server unavailable at setup", exc_info=True)
+            if not self._tools:
+                self._tools = [self._placeholder(name) for name in self._names]
+        return self
+
+    async def aclose(self) -> None:
+        # a tool the LLM still holds must not reconnect behind a closed session
+        self._closed = True
+        await super().aclose()
+
+    async def _connect(self, name: str) -> None:
+        """Make sure of the connection for a call to ``name``, or fail as unavailable.
+
+        Callers wait on one attempt, and none is made for a while after one failed, or
+        after a call failed again on the connection one set up.
+        """
+        async with self._connecting:
+            if self._closed:
+                raise _Unavailable(name)
+            if self._initialized and self._mcp_server.initialized and not self._stale:
+                return
+            if self._clock() < self._retry_at:
+                raise _Unavailable(name)
+            try:
+                if self._initialized or self._mcp_server.initialized:
+                    # the SDK reuses an open connection, even one that never listed its
+                    # tools, so start it over; bounded: closing a dead connection must
+                    # not hold the call up
+                    with contextlib.suppress(Exception):
+                        await asyncio.wait_for(self._mcp_server.aclose(), 5)
+                    self._initialized = False
+                await _Pinned.setup(self)
+                self._generation += 1
+                self._retried = self._stale
+                self._stale = False
+            except Exception as e:
+                self._retry_at = self._clock() + _MEMORY_COOLDOWN
+                raise _Unavailable(name, e) from e
+            if self._closed:  # closed while connecting
+                await super().aclose()
+                raise _Unavailable(name)
+
+    async def _send(self, name: str, tool: Any, args: dict[str, Any]) -> Any:
+        """Mem0's answer to a call; ToolError is its own error, _Unavailable is none."""
+        await self._connect(name)
+        # a late outcome from a connection since replaced says nothing about this one
+        generation = self._generation
+        try:
+            result = await tool(args)
+        except ToolError:
+            if generation == self._generation:
+                self._retried = False  # Mem0 answered
+            raise
+        except Exception as e:  # a timeout or a lost connection
+            if generation == self._generation:
+                if self._retried:
+                    # setting it up again did not help, so stop paying for that
+                    self._retry_at = self._clock() + _MEMORY_COOLDOWN
+                self._stale = True
+            raise _Unavailable(name, e) from e
+        if generation == self._generation:
+            self._retried = False
+        return result
+
+    def _placeholder(self, name: str) -> Any:
+        """A stand-in for a tool Mem0 has not listed yet, which connects when called."""
+
+        async def call(raw_arguments: dict[str, Any]) -> Any:
+            await self._connect(name)
+            for tool in self._tools:
+                if isinstance(tool, RawFunctionTool) and tool.info.name == name:
+                    return await tool(raw_arguments)
+            # connected, but Mem0 does not list this tool
+            raise _Unavailable(name)
+
+        props, required = _MEMORY_SCHEMAS.get(name, _UNKNOWN_SCHEMA)
+        schema = {
+            "name": name,
+            "description": "Personal memory; it reconnects when called.",
+            "parameters": {
+                "type": "object",
+                "properties": copy.deepcopy(props),
+                "required": list(required),
+            },
+        }
+        return function_tool(call, raw_schema=schema)
+
+    async def _owns(self, memory_id: Any) -> bool:
+        """Whether Mem0 lists this id among the person's memories; False if unsure.
+
+        Raises _Unavailable when Mem0 cannot be asked.
+        """
+        listing = self._listing
+        if listing is None or not memory_id or not isinstance(memory_id, str):
+            return False
+        props = listing.info.raw_schema["parameters"].get("properties", {})
+        for page in range(1, _MEMORY_PAGES + 1):
+            args: dict[str, Any] = {"filters": {"AND": [{"user_id": self._user_id}]}}
+            if "page" in props:
+                args["page"] = page
+            if "page_size" in props:
+                args["page_size"] = 100
+            try:
+                data = json.loads(await self._send("get_memories", listing, args))
+            except _Unavailable:
+                raise
+            except (ToolError, TypeError, ValueError):
+                logger.warning("could not list memories to check ownership")
+                return False
+            rows = data.get("results") if isinstance(data, dict) else data
+            if not isinstance(rows, list):
+                return False
+            for row in rows:
+                if isinstance(row, dict) and row.get("id") == memory_id:
+                    # a row that names no one proves nothing, e.g. an ignored filter
+                    return row.get("user_id") == self._user_id
+            more = isinstance(data, dict) and data.get("next")
+            if not (rows and more and "page" in props):
+                return False
+        return False
 
     def _pin(self, tool: Any) -> Any:
         if not isinstance(tool, RawFunctionTool):
@@ -115,19 +340,55 @@ class PersonalMemory(_Pinned):
         if "required" in params:
             params["required"] = [r for r in params["required"] if r in props]
         name, user_id = tool.info.name, self._user_id
+        filtered = "filters" in props
+        if name == "get_memories" and filtered:
+            self._listing = tool
 
         async def call(raw_arguments: dict[str, Any]) -> Any:
-            args = {k: v for k, v in raw_arguments.items() if k not in _MEMORY_SCOPE}
+            # only what the LLM was offered: no scope, and no other way to name
+            # someone's memories, e.g. a list of ids
+            args = {k: v for k, v in raw_arguments.items() if k in props}
             if name == "add_memory":
                 args["user_id"] = user_id
-            elif "filters" in props:
+                try:
+                    result = await self._send(name, tool, args)
+                except _Unavailable:
+                    raise
+                except ToolError as e:
+                    raise ToolError(_not_saved(e.message)) from e
+                if error := _save_error(result):
+                    raise ToolError(_not_saved(error))
+                return result
+            if name in _MEMORY_WRITES:
+                # these take a bare id, which Mem0 does not check against a person
+                if "memory_id" not in props or not await self._owns(
+                    args.get("memory_id")
+                ):
+                    raise ToolError(
+                        f"Not done: {name} was refused, because that memory could not "
+                        "be confirmed as the person's own. Use an id that "
+                        "get_memories or search_memories returned in this conversation."
+                    )
+            elif filtered:
                 given = args.get("filters")
                 args["filters"] = {
                     "AND": [{"user_id": user_id}, *([given] if given else [])]
                 }
-            return await tool(args)
+            else:
+                raise ToolError(
+                    f"Not done: {name} was refused, because it cannot be limited to "
+                    "the person's own memories."
+                )
+            return await self._send(name, tool, args)
 
         return function_tool(call, raw_schema=schema, flags=tool.info.flags)
+
+
+def _not_saved(reason: str) -> str:
+    return (
+        f"The memory was NOT saved: {reason}. Tell the person it was not saved; do "
+        "not say or imply that you will remember it."
+    )
 
 
 class Guarded(mcp.MCPToolset):
@@ -256,7 +517,9 @@ def _toolset(entry: dict[str, Any], user_id: str | None) -> Toolset | None:
         )
     # no one in particular gets the plain server, e.g. Mem0's default user scope
     if adapter and user_id:
-        return _PER_PERSON[adapter](user_id=user_id, **kwargs)
+        return _PER_PERSON[adapter](
+            user_id=user_id, names=entry.get("allowed_tools"), **kwargs
+        )
     if restricted or confirm:
         return Guarded(
             user_id=user_id if restricted else None, confirm=confirm, **kwargs
