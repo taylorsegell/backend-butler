@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSessionContext } from './voice-session';
 import { useRoomDataTopic } from './room-data';
 
-// Must match SESSION_STATE_TOPIC in agent/agent.py.
+// Must match SESSION_STATE_TOPIC in apps/voice-worker/src/config.py.
 export const SESSION_STATE_TOPIC = 'ha.speech_state';
 
 export interface SessionState {

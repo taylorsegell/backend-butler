@@ -9,13 +9,13 @@
 <p align="center">
   <a href="#quickstart">Get started</a> ·
   <a href="docs/home-assistant.md">Home Assistant setup</a> ·
-  <a href="docs/release-notes.md">Release notes</a> ·
+  <a href="https://github.com/taylorsegell/backend-butler/releases/latest">Release notes</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 [![CI](https://github.com/taylorsegell/backend-butler/actions/workflows/ci.yml/badge.svg)](https://github.com/taylorsegell/backend-butler/actions/workflows/ci.yml)
 
-**Backend Butler 1.1.0:** Home Assistant Companion can use its native microphone over local HTTP when the [native bridge](docs/native-audio.md) is enabled on both HA and the matching Butler worker. The same Butler UI and saved history are retained. Ordinary browsers still require HTTPS (or localhost) for voice; typed chat works over HTTP. Home Assistant **2026.11.1 or newer** is required.
+Home Assistant Companion can use its native microphone over local HTTP when you enable the [native bridge](docs/native-audio.md) on Home Assistant and the matching Butler worker. Voice and text share the same saved history. Browser voice requires HTTPS or localhost. Typed chat works over HTTP. Home Assistant **2026.11.1 or newer** is required.
 
 ## See Butler in action
 
@@ -71,7 +71,7 @@ The button opens Butler in your Home Assistant Marketplace; review the repositor
 5. Add the integration under **Settings → Devices & services**. Give it the same LiveKit project and `AGENT_NAME`, the scheduler at `http://<docker-host>:8951` with `SCHEDULER_TOKEN`, and the agent chat at `http://<docker-host>:8952` with `TEXT_API_TOKEN`.
 6. Add the **Backend Butler** card to a dashboard, and in its Settings tab add the people in the house and link their HA logins.
 
-**Stable release:** `v1.1.0` includes the latest native voice and scrolling-caption fixes and does not require beta opt-in. Upgrade the worker, integration and card together; see the [release notes](docs/release-notes.md). For future beta updates, enable Butler’s **Pre-release** entity on its Marketplace device page, then turn on the switch. Use **⋮ → Install another version** to select a published version. See the [setup guide](docs/home-assistant.md#beta-versions-and-updates).
+Install the [latest stable release](https://github.com/taylorsegell/backend-butler/releases/latest) and upgrade the worker, integration and card together. To receive beta updates, enable Butler’s **Pre-release** entity on its Marketplace device page, then turn on the switch. Use **⋮ → Install another version** to select a published version. See the [setup guide](docs/home-assistant.md#beta-versions-and-updates).
 
 [docs/home-assistant.md](docs/home-assistant.md) covers the integration and card in detail.
 

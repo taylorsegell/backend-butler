@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSessionContext } from './voice-session';
 import { useRoomDataTopic } from './room-data';
 
-// Must match SUGGESTIONS_TOPIC in agent/src/config.py.
+// Must match SUGGESTIONS_TOPIC in apps/voice-worker/src/config.py.
 export const SUGGESTIONS_TOPIC = 'ha.suggestions';
 
 /**

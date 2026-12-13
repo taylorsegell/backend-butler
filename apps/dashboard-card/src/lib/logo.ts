@@ -1,4 +1,4 @@
-// Geometry from backend_butler/web/assets/logo.svg; rendered in the current theme color.
+// Geometry from apps/configuration-app/web/assets/logo.svg, rendered in the current theme color.
 export const BUTLER_LOGO_VIEWBOX = '160 162 704 704';
 
 export const BUTLER_JACKET_PATHS = [
